@@ -47,6 +47,45 @@
     + [阿里巴巴为什么不用zookeeper做服务注册发现](https://mp.weixin.qq.com/s?__biz=MzI4MTY5NTk4Ng==&mid=2247489041&idx=1&sn=b58745994c0c98662e2330c966b5036f&chksm=eba4158cdcd39c9acc4a5069b119329147a0f5d0d118e3b49a6747e7753fe1246a82a1d8d810&mpshare=1&scene=1&srcid=0928B3tOJgQtlI6zO3ovo320#rd)
     + [阿里巴巴新开源项目Nacos发布第一个版本](https://mp.weixin.qq.com/s?__biz=MjM5MDE0Mjc4MA==&mid=2651008418&idx=1&sn=5b1dbeca0603fc70c85569426eec87f9&chksm=bdbed5f18ac95ce78f89069c6a5435e91c3b67774c6ec073ccc7c1097492fe3b8e4040450dc4&mpshare=1&scene=1&srcid=0928NL4G67gLpRfy9wLFYcQX#rd)
     + [Eureka 2.0开源停止？看看阿里自研服务注册中心产品ConfigServer](https://mp.weixin.qq.com/s?__biz=MjM5MDE0Mjc4MA==&mid=2651008155&idx=1&sn=4846cddb6c9627ee0ec2f3c699c0b06c&chksm=bdbed4c88ac95dde2cf0f62286ad8936122f0cea8a718acb8c288e0b1977cdfcaacd0695d85a&mpshare=1&scene=1&srcid=09280HyI2XWF6k837MgLniN5#rd)
+
+#### 集群部署方式
+   + `eureka server`也设计成属于`client`，实现集群时，需要将自己作为客户端向其它服务端注册。
+   + `eureka`通过`spring.application.name`是否相同来确定多个服务间是否属于集群模式
+   + `eureka`通过`eureka.instance.hostname`与`serviceUrl`中的`host`是否相同来确定是自身服务还是远程服务。
+      如果`eureka.instance.hostname`与配置的`serviceUrl`相同，则认为是自身服务，则自动移除当前`URL`。所以在配置集群时候，可以把所有的
+      服务地址都配置一起加上去，让`eureka`去做过滤
+     + 如果是以`IP`方式实现集群，那么需要开启`prefer-ip-address`，`eureka`获取`hostname`的时候，会自动转化为`IP`,并且`serviceUrl`也需要以`IP`的方式配置
+     + 如果`eureka`以域名的方式进行注册，需要在`/etc/hosts`上配置相关的域名
+   + 如果发布成功，则可以通过控制台查看`available-replicas`是否有期望的服务地址
+   +  
+           ----------cluster1 conf
+                 eureka:
+                   instance:
+                     hostname: eureka.tutorial
+                   client:
+                     serviceUrl:
+                       defaultZone: http://eureka.tutorial.backup:8762/eureka/
+                 spring:
+                   application:
+                     name: eureka-tutorial-application
+           ----------cluster2 conf
+                        eureka:
+                          instance:
+                            hostname: eureka.tutorial.backup
+                          client:
+                            serviceUrl:
+                              defaultZone: http://eureka.tutorial:8761/eureka/
+                        spring:
+                          application:
+                            name: eureka-tutorial-application      
+
+  + 客户端通过配置多个地址实现`HA`：
+      
+          eureka:
+            client:
+              serviceUrl:
+                defaultZone: http://eureka.tutorial:8761/eureka/,http://eureka.tutorial.backup:8762/eureka/
+
 #### EUREKA延迟测试
   + `eureka`通过以下几个参数控制客户端的存活状态
     + `eureka.server.eviction-interval-timer-in-ms`：默认60s，控制服务端移除过期的客户端间隔，如下图为设置为1000ms的效果
