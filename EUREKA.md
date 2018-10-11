@@ -1,3 +1,11 @@
+#### `spring cloud` 组件之[`Eureka`简介](http://cloud.spring.io/spring-cloud-static/spring-cloud-netflix/1.3.5.RELEASE/single/spring-cloud-netflix.html#_service_discovery_eureka_clients)
+  + `Eureka`是`Netflix`开源的一款提供服务注册和发现功能的产品，也是`springcloud`体系中最重要最核心的组件之一
+       管理各种服务功能包括服务的注册、发现、熔断、负载、降级等，比如dubbo admin后台的各种功能
+  + ![](http://note.youdao.com/yws/api/personal/file/363A48A0894F43C09ACC79C0BD27835D?method=download&shareKey=ad2658e2fdf3a7fcf960becd48d887ab)
+  + Eureka Server：提供服务注册和发现
+  + Service Provider：服务提供方，将自身服务注册到Eureka，从而使服务消费方能够找到
+  + Service Consumer：服务消费方，从Eureka获取注册服务列表，从而能够消费服务
+  + 客户端与服务端交互的默认地址：`http://localhost:8761/eureka`，多个地址可使用 , 分隔(注意：本公司的端口号注册地址为：http:eureka.daydao.com/eureka)
 #### EUREKA优缺点
   + 注册中心最基本的两个需求
     + 数据一致性需求：在分布式系统中，只要注册中心在SLA承诺的时间内将数据收敛到一致状态(即满足最终一致性)，那么注册中心以最终一致性的模型设计在生产实践中完全可以接收
