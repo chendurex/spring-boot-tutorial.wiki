@@ -113,7 +113,7 @@
 #### EUREKA延迟测试
   + `eureka`通过以下几个参数控制客户端的存活状态
     + `eureka.server.eviction-interval-timer-in-ms`：默认60s，控制服务端移除过期的客户端间隔，如下图为设置为1000ms的效果
-    ![2](https://note.youdao.com/yws/api/personal/file/WEBdf85d9374e0be4226697591f8509c82e?method=getImage&version=7066&cstk=mD7szccR)
+    ![](https://note.youdao.com/yws/api/personal/file/WEBdf85d9374e0be4226697591f8509c82e?method=getImage&version=7066&cstk=mD7szccR)
     + `eureka.instance.lease-renewal-interval-in-seconds`：默认30s，控制客户端续约时间间隔，如下图为设置20s的效果
     ![](https://note.youdao.com/yws/api/personal/file/WEB1fdcc0072ecef09f6a5b63cd859a8065?method=getImage&version=7067&cstk=mD7szccR)
     + `eureka.instance.lease-expiration-duration-in-seconds`：默认90s，控制客户端过期时间间隔
