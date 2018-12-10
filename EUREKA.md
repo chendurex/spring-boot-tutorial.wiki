@@ -149,9 +149,9 @@
     + `eureka.instance.lease-renewal-interval-in-seconds`：默认30s，控制客户端续约时间间隔，如下图为设置20s的效果
     ![](https://note.youdao.com/yws/api/personal/file/WEB1fdcc0072ecef09f6a5b63cd859a8065?method=download&shareKey=3fb947b41b8b1832661573f98d078554)
     + `eureka.instance.lease-expiration-duration-in-seconds`：默认90s，控制客户端过期时间间隔
-    + `eureka.server.response-cache-update-interval-ms`: 默认30s，服务端更新缓存时间间隔，配合`use-read-only-response-cache`一起使用
-    + `eureka.server.response-cache-auto-expiration-in-seconds`: 默认180s，服务端缓存自动过期时间
-    + `eureka.server.use-read-only-response-cache`：目前采用的是二级缓存策略，一个是读写高速缓存过期策略，另一个没有过期只有只读缓存，默认为true，表示只读缓存，开启后，如果数据不经常发生变化的话，那么命中率会极高，如果数据经常变动，而已对客户端时间比较敏感，可以关闭二级缓存
+    + `eureka.server.response-cache-update-interval-ms`: 默认30s，服务端更新缓存时间间隔，配合use-read-only-response-cache一起使用(这个缓存并不会被刷新，只能自动过期，也就是说，如果开启的话，默认就是存在最大30s的延迟)
+    + `eureka.server.response-cache-auto-expiration-in-seconds`:  默认180s，服务端缓存自动过期时间(eureka一级缓存，如果有服务上下线等状态更新操作，会以服务名称为维度刷新缓存，如果服务开启二级缓存，那么这个缓存会作为一级缓存为二级缓存服务)
+    + `eureka.server.use-read-only-response-cache`：默认为true，表示开启只读缓存。eureka采用的是二级缓存策略，一个是一级读写高速缓存(response-cache-auto-expiration-in-seconds)，另一个是二级只读缓存(response-cache-update-interval-ms)，客户端首先会读取二级缓存，如果二级缓存未获取到再去读取一级缓存，然后存储到二级缓存，如果数据不经常发生变化的话，那么命中率会极高，如果数据经常变动，而已对客户端时间比较敏感，可以关闭二级缓存
     + `eureka.client.registry-fetch-interval-seconds`：默认30s，eureka客户端数据刷新间隔，客户端维护了一份缓存数据，防止每次都需要向服务端获取数据(eureka并未实现推送功能，所以数据变动并未通知到客户端，需要客户端主动更新)
     + `Ribbon.ServerListRefreshInterval`：默认30s，`eureka`通过`ribbon`来实现了负载均衡，而ribbon也有一个缓存，防止每次向客户端获取数据
   + 在单机情况下，eureka客户端上下线时，延迟大小
