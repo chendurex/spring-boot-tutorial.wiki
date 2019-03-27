@@ -4,15 +4,10 @@
     + 如果系统抛出非预期的异常，那么就会`fallback`，[(点击查看`Hystrix`定义的异常列表)](https://github.com/Netflix/Hystrix/wiki/How-To-Use#execution-exception-types)
     + 除了`HystrixBadRequestException`异常，所有的其它异常都会被`metrics`监控，然后触发`fallback`策略。所以，一般的参数错误等需要将错误包装成
      `HystrixBadRequestException`，或者自定义`no fallback exception`，然后再通过`getCause`获取信息，这样就不会被统计到`metrics`错误信息中，也就不会触发`fallback`
-    + 因为`hystrix`将超时作为失败处理，所以导致`fallback`，所以在设计的时候一定要控制好超时时间
-    + 一般的`RPC`在业务调用的异常或者超时时，会自动选择重试，而`hystrix`则直接作为`fallback`处理，所以在负载这块，也是需要重点考虑，防止频繁的`fallback`，而返回非预期数据。
-      或者在返回`fallback`时，带上错误码，然后通过框架层再次选择重试其它机器。否则需要考虑将超时作为一个正向流程，让框架自动选择重试，这样就需要改造下`hystrix`。当然负载的时候
-      设置的`负载超时时间*重试次数<服务端超时时间`，客户端会继续选择重试其它服务端，但是这样就需要高效的实现幂等功能
+    + `feign`开启重试功能后，默认超时是会重试的，但是因为`hystrix`也有一个超时器(`execution.isolation.thread.timeoutInMilliseconds`)，如果`feign`超时时间小于`hystrix`的超时时间，那么会导致`hystrix`直接将当前请求作为`fallback`处理，导致重试功能失效。所以需要正确配置超时时间，如`retryNumber*feignTimeout<hystrixTimeout`
     + `Hystrix fallback`策略：先获取缓存，如果缓存没有再提供默认(请注意：我指的是`fallback`策略，正常情况下，
-      需要远程调用数据则远程调用，除非缓存数据对业务影响不大，而且在一定的时效能更新缓存，也可以先从缓存获取数据)
-    + 客户端配合`feign`时，局限非常严重，仅仅支持`fallback`，我们应该将控制放到服务端
+      需要远程调用数据则远程调用，除非缓存数据对业务影响不大，而且在一定的时效能更新缓存，也可以先从缓存获取数据，但是感觉这个功能非常的鸡肋，即没有缓存失效功能，而且还需要在另外一个方法中清理缓存)，[使用方式传送门](https://www.cnblogs.com/happyflyingpig/p/8119754.html)
     + 业务方仅需在`fallback`方法中，添加一个`Throwable`参数，就可以获取错误信息
-  + 如果是配置了`hystrix`和`ribbon`，那么一定要注意`hystrix`的超时时间大于`ribbon`最大重试次数的超时时间，防止提前进入超时
   + [服务端属性配置传送门](https://github.com/Netflix/Hystrix/wiki/Configuration)(注意：`spring`与`hystrix`的属性`key`可能不一样，
      `spring key`可以通过`HystrixPropertiesManager`类查看，`netflix key` 通过`HystrixCommandProperties`查看，这里我以`spring key`的形式进行说明)
     + `fallback.enabled`：是否开启`fallback`，默认`true` 
@@ -58,7 +53,7 @@
 
 #### hystrix dashboard
   + [demo传送门](http://blog.csdn.net/u012702547/article/details/78224483)
-  + 应用层添加`@EnableHystrixDashboard``@EnableTurbine`即开启监控功能
+  + 应用层添加`@EnableHystrixDashboard，@EnableTurbine`即开启监控功能
   + 按照如下配置即可
     
         turbine:
@@ -66,3 +61,62 @@
             cluster-config: SPRING-CLOUD-TUTORIAL, SPRING-CLOUD-TUTORIAL-PROVIDER // 需要监控的应用名称，必须大写，多个则以逗号隔开
           appConfig: SPRING-CLOUD-TUTORIAL,SPRING-CLOUD-TUTORIAL-PROVIDER // 名称必须与上面的一致
           instanceUrlSuffix: actuator/hystrix.stream // 默认使用hystrix.stream访问被监控的应用，但是2.x版本的路径改了，所以这里需要修改
+
+#### hystrix使用demo
+
+        /**
+         * 自定义一个builder，因为目前是没有看到可以使用配置的方式让我设置内容
+         * 如果没有定义hystrix builder，那么需要在yml文件中配置feign.hystrix.enabled=true
+         * 直接使用@EnableHystrix注解仅开启了@HystrixCommand熔断功能，并未开启feign调用的熔断功能
+         * @return
+         */
+        @Bean
+        Feign.Builder myHystrixFeignBuilder() {
+            HystrixFeign.Builder builder = HystrixFeign.builder();
+            // ribbon的超时时间为1s
+            builder.options(new Request.Options(1000, 5000));
+            // 定义一个全局的group，客户端可以通过HystrixCommand.groupKey指定当前配置
+            com.netflix.hystrix.HystrixCommand.Setter setter = com.netflix.hystrix.HystrixCommand.Setter.withGroupKey(
+                    HystrixCommandGroupKey.Factory.asKey("test"));
+            // hystrix的超时时间为5s
+            setter.andCommandPropertiesDefaults(HystrixCommandProperties.Setter().withExecutionTimeoutInMilliseconds(5000));
+            builder.setterFactory((t,m)->setter);
+            return builder;
+        }
+    
+        @Autowired
+        private ProviderCall providerCall;
+    
+        @GetMapping("/hello")
+       // @HystrixCommand(fallbackMethod = "fallback")
+        public String provider() {
+            return "Hello world provider backup and " + providerCall.getHelloWorld();
+        }
+    
+        @FeignClient(value = "spring-cloud-tutorial-provider-backup")
+        //@FeignClient(value = "spring-cloud-tutorial-provider-backup", fallback = ProviderCallFallback.class)
+        //@FeignClient(value = "spring-cloud-tutorial-provider-backup", fallbackFactory = ProviderCallFallbackFactory.class)
+        interface ProviderCall {
+            @RequestMapping(method = RequestMethod.GET, value = "/provider/backup/hello")
+            String getHelloWorld();
+        }
+    
+        public String fallback() {
+            return "server request fallback";
+        }
+    
+        @Component
+        class ProviderCallFallback implements ProviderCall {
+            @Override
+            public String getHelloWorld() {
+                return "feign client fallback";
+            }
+        }
+    
+        @Component
+        class ProviderCallFallbackFactory implements FallbackFactory<ProviderCall> {
+            @Override
+            public ProviderCall create(Throwable throwable) {
+                return ()->"factory fallback and ex is :"+throwable.getMessage();
+            }
+        }
