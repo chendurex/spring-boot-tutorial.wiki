@@ -92,7 +92,7 @@
    + `eureka.client.eureka-connection-idle-timeout-seconds` ：客户端连接最大空闲时间(客户端之间的交互也是`http`长连接，超过设置的空闲时间自动回收,默认30秒)
    + `eureka.server.peer-node-connection-idle-timeout-seconds`：集群间连接(心跳检测或者数据同步的`http`连接)最大空闲时间，默认30s
    + `eureka.server.max-time-for-replication`：集群同步最长间隔时间，默认30s
-   + `eureka.server.peer-node-read-timeout-ms`：集群间数据同步读写超时时间，这个时间非常重要，如果同步过程中超时会进行重试，会导致无限重试(spring cloud默认200ms)
+   + `eureka.server.peer-node-read-timeout-ms`：集群间数据同步读写超时时间，如果网络不稳定或者注册的服务数量非常多，或者服务端处理请求速度不够快，这个时间非常重要，如果同步过程中超时会进行重试，会导致无限重试(spring cloud默认200ms)
      + 集群间同步接口：`/eureka/peerreplication/batch/`
      + 同步超时调用端提示内容：`It seems to be a socket read timeout exception, it will retry later. if it continues to happen and some eureka node occupied all the cpu time, you should set property 'eureka.server.peer-node-read-timeout-ms' to a bigger value` 
      + 如果集群某个机器突然重启，对等服务端会发送同步数据到本机，如果对等端发送同步请求成功，则会更新响应的数据。本机会将不存在的服务告诉对等方，对等方接收到信息后，会将不存在的服务想本机重新注册，以保证本机存在所有服务实例。如果对等方同步超时，那么会尝试重试，直到成功，如果一直失败，那么本机就会一直存在着错误的数据，而且对等方也会一直重试导致死循环。对等方会提示如上错误信息，本机会无限提示如下错误信息：`Not Found (Renew): SPRING-CLOUD-TUTORIAL - spring-cloud-tutorial:d183d`和`DS: Registry: lease doesn't exist, registering resource: SPRING-CLOUD-TUTORIAL - spring-cloud.tutorial:9353c`
